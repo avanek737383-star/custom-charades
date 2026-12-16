@@ -1,0 +1,56 @@
+// Node tests for Custom Charades pure logic + deck data.
+"use strict";
+const assert = require("assert");
+const G = require("../public/game.js");
+const DECKS = require("../public/decks.js");
+
+// Decks: plenty, unique ids, no dup cards inside a deck, holiday/decade coverage.
+assert(DECKS.length >= 24, "expected 24+ built-in decks, got " + DECKS.length);
+const ids = new Set(DECKS.map(d => d.id));
+assert.strictEqual(ids.size, DECKS.length, "deck ids unique");
+for (const want of ["christmas", "halloween", "thanksgiving", "eighties", "nineties", "two-thousands", "twenty-tens"]) {
+  assert(ids.has(want), "missing deck " + want);
+}
+let total = 0;
+for (const d of DECKS) {
+  assert(d.cards.length >= 40, d.id + " should have 40+ cards");
+  assert.strictEqual(new Set(d.cards.map(c => c.toLowerCase())).size, d.cards.length, d.id + " dup cards");
+  total += d.cards.length;
+}
+assert(total >= 1000, "1000+ built-in cards, got " + total);
+
+// parseCards: lines/commas, trim, dedupe case-insensitive.
+assert.deepStrictEqual(
+  G.parseCards(" Pizza \nSushi\npizza, Tacos; \n\nSUSHI"),
+  ["Pizza", "Sushi", "Tacos"]);
+
+// buildQueue: merge + dedupe + shuffle keeps every card once.
+const q = G.buildQueue([{ cards: ["A", "B"] }, { cards: ["b", "C"] }], () => 0.5);
+assert.deepStrictEqual(q.slice().sort(), ["A", "B", "C"]);
+
+// Tilt: vertical phone (gravity along -y in device coords) = neutral.
+assert.strictEqual(G.tiltState(0, -9.8, 0), "neutral");
+// Nod down: screen normal tips toward ground, z strongly negative.
+assert.strictEqual(G.tiltState(0, -6, -7.7), "correct");
+// Tilt up: z strongly positive.
+assert.strictEqual(G.tiltState(0, -6, 7.7), "pass");
+// Slight tilt stays between (no trigger, no re-arm).
+assert.strictEqual(G.tiltState(0, -9.2, -3.4), "between");
+// Landscape either direction: gravity along x, same z rule.
+assert.strictEqual(G.tiltState(-9.8, 0, 0), "neutral");
+assert.strictEqual(G.tiltState(9.8, 0, 0), "neutral");
+assert.strictEqual(G.tiltState(-6, 0, -7.7), "correct");
+assert.strictEqual(G.tiltState(6, 0, 7.7), "pass");
+// Garbage / free-fall never triggers.
+assert.strictEqual(G.tiltState(0, 0, 0), "neutral");
+
+// Shake: big jerk passes, gentle motion does not.
+assert.strictEqual(G.isShake({ x: 0, y: 0, z: 0 }, { x: 20, y: 0, z: 0 }), true);
+assert.strictEqual(G.isShake({ x: 0, y: 0, z: 0 }, { x: 2, y: 1, z: 0 }), false);
+assert.strictEqual(G.isShake(null, { x: 99, y: 0, z: 0 }), false);
+
+assert.strictEqual(G.formatTime(60), "1:00");
+assert.strictEqual(G.formatTime(9.2), "0:10");
+assert.strictEqual(G.formatTime(0), "0:00");
+
+console.log("custom-charades game tests OK (" + DECKS.length + " decks, " + total + " cards)");

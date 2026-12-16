@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Custom Charades</title>
+<meta name="description" content="Heads-up charades with unlimited custom decks. Tilt down for correct, tilt up or shake to pass.">
+<meta name="theme-color" content="#0b0e17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+html,body{height:100%}
+body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
+:root{color-scheme:light dark;--bg:#f6f3ff;--card:#fff;--text:#1d1730;--mut:#6b6486;--acc:#7c3aed;--acc2:#db2777;--border:#e3dcf5;--ok:#16a34a;--pass:#dc2626;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0e17;--card:#171d33;--text:#eef2ff;--mut:#9aa3c0;--acc:#a78bfa;--acc2:#f472b6;--border:#2a3354;--ok:#4ade80;--pass:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 28px)}
+body.embedded{padding-top:calc(env(safe-area-inset-top) + 76px)}
+body.playing{padding:0;overflow:hidden}
+.wrap{max-width:860px;margin:0 auto}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 2px 4px}
+h1{font-size:30px;margin:0}
+.ver{font-size:12px;font-weight:700;color:var(--mut);border:1px solid var(--border);border-radius:999px;padding:2px 9px}
+.sub{color:var(--mut);margin:0 2px 14px;font-size:15px;line-height:1.45}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:19px}
+.hint{color:var(--mut);font-size:14px;line-height:1.45;margin:0 0 12px}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.deck{border:2px solid var(--border);background:var(--bg);color:var(--text);border-radius:16px;padding:14px 10px;font:inherit;text-align:center;cursor:pointer;touch-action:manipulation;min-height:104px}
+.deck .ic{font-size:34px;display:block;margin-bottom:6px}
+.deck .nm{font-weight:800;font-size:15px;display:block;line-height:1.25}
+.deck .ct{color:var(--mut);font-size:12px;font-weight:700}
+.deck[aria-pressed="true"]{border-color:var(--acc);background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.deck[aria-pressed="true"] .ct{color:rgba(255,255,255,.85)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1;min-width:120px}
+label{font-size:13px;font-weight:800;color:var(--mut);display:block;margin:0 0 5px}
+select,input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:11px 12px}
+textarea{min-height:130px;resize:vertical}
+.btn{border:0;border-radius:14px;padding:15px 18px;font:inherit;font-size:17px;font-weight:800;cursor:pointer;touch-action:manipulation;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;width:100%}
+.btn:active{transform:scale(.99)}
+.btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn.small{width:auto;padding:10px 14px;font-size:15px}
+.btn.danger{background:var(--pass)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;text-align:center}
+.how div{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:14px 8px}
+.how .big{font-size:34px;display:block}
+.how b{display:block;margin:6px 0 2px}
+.how span{color:var(--mut);font-size:13px;line-height:1.4;display:block}
+.custom-item{display:flex;gap:8px;align-items:center;border:1px solid var(--border);background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.custom-item .grow{flex:1;min-width:0}
+.custom-item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.custom-item span{color:var(--mut);font-size:13px}
+.iconbtn{flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 11px;font:inherit;font-weight:700;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* Game screen */
+#game{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);z-index:50;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+body.embedded #game{padding-top:calc(env(safe-area-inset-top) + 76px)}
+#game.on{display:flex}
+#game.flash-ok{background:var(--ok);color:#fff}
+#game.flash-pass{background:var(--pass);color:#fff}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:900;font-size:20px}
+#timer{font-variant-numeric:tabular-nums}
+#timer.low{color:var(--pass)}
+#game.flash-ok #timer.low,#game.flash-pass #timer.low{color:#fff}
+.gmid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;min-height:0}
+#cardText{font-size:clamp(44px,11vw,110px);font-weight:950;line-height:1.05;overflow-wrap:anywhere}
+#cardDeck{color:var(--mut);font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:.08em}
+#game.flash-ok #cardDeck,#game.flash-pass #cardDeck{color:rgba(255,255,255,.9)}
+#feedback{font-size:clamp(30px,7vw,64px);font-weight:950;min-height:1.2em}
+.gbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gbtn{border:0;border-radius:18px;padding:20px 10px;font:inherit;font-size:21px;font-weight:950;cursor:pointer;touch-action:manipulation;color:#fff}
+.gbtn.pass{background:var(--pass)}
+.gbtn.ok{background:var(--ok)}
+.gbtn:active{transform:scale(.98)}
+.quit{margin-top:10px;background:none;border:0;color:var(--mut);font:inherit;font-weight:800;cursor:pointer;padding:8px}
+#game.flash-ok .quit,#game.flash-pass .quit{color:#fff}
+.results li{font-size:18px;font-weight:700;margin:7px 0}
+.results .ok{color:var(--ok)}
+.results .pass{color:var(--pass);text-decoration:line-through}
+.score{font-size:54px;font-weight:950;text-align:center;margin:8px 0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="home">
+  <header><h1>🎭 Custom Charades</h1><span class="ver" id="ver">v1.0.0</span></header>
+  <p class="sub">Heads-up charades, your decks. Hold the phone on your forehead, screen facing your friends. <b>Tilt down</b> when they get it, <b>tilt up</b> or <b>shake</b> to pass. Unlimited custom decks, saved on this device.</p>
+
+  <section class="card">
+    <h2>How it plays</h2>
+    <div class="how">
+      <div><span class="big">📱</span><b>Forehead up</b><span>Phone sideways on your forehead, screen out. Friends shout clues.</span></div>
+      <div><span class="big">⬇️</span><b>Tilt down = correct</b><span>Nod forward when you guess it. Green flash, next card.</span></div>
+      <div><span class="big">⬆️</span><b>Tilt up = pass</b><span>Tip back to skip. Shaking the phone passes too.</span></div>
+      <div><span class="big">👆</span><b>No tilt? Tap</b><span>Big Correct / Pass buttons always work as a fallback.</span></div>
+    </div>
+    <p class="hint" style="margin-top:12px">Tip: in the Service Launcher, tap <b>Awake</b> (top right) before a round so the screen stays on — it's off by default, on purpose.</p>
+  </section>
+
+  <section class="card">
+    <h2>Pick decks</h2>
+    <p class="hint">Tap one or mix several — <span id="selSummary">nothing picked yet</span>.</p>
+    <div class="decks" id="deckGrid"></div>
+  </section>
+
+  <section class="card">
+    <h2>Your custom decks</h2>
+    <p class="hint">Unlimited, saved on this device only. One card per line — paste a whole list at once. Family names, inside jokes, class vocabulary, decades, holidays: anything goes.</p>
+    <div id="customList"></div>
+    <label for="customName">Deck name</label>
+    <input type="text" id="customName" placeholder="e.g. Family Inside Jokes" maxlength="60">
+    <label for="customCards" style="margin-top:12px">Cards (one per line)</label>
+    <textarea id="customCards" placeholder="Grandma's meatloaf&#10;The lake house&#10;Dad's snoring&#10;…"></textarea>
+    <p class="hint" id="customCount">0 cards</p>
+    <div class="row">
+      <button class="btn small" id="saveCustom" type="button">Save deck</button>
+      <button class="btn small secondary hidden" id="cancelEdit" type="button">Cancel edit</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Round</h2>
+    <div class="row">
+      <div><label for="duration">Timer</label>
+        <select id="duration">
+          <option value="30">30 seconds</option>
+          <option value="60" selected>60 seconds</option>
+          <option value="90">90 seconds</option>
+          <option value="120">2 minutes</option>
+          <option value="180">3 minutes</option>
+          <option value="0">No timer (practice)</option>
+        </select></div>
+      <div><label for="sound">Sound &amp; buzz</label>
+        <select id="sound"><option value="on" selected>On</option><option value="off">Off</option></select></div>
+    </div>
+    <p class="hint" id="motionHint" style="margin-top:12px"></p>
+    <button class="btn" id="startBtn" type="button" disabled>Pick a deck to start</button>
+  </section>
+</div>
+
+<div id="game" aria-live="polite">
+  <div class="gtop"><span id="scoreLive">✓ 0</span><span id="timer">1:00</span><span id="leftLive"></span></div>
+  <div class="gmid">
+    <div id="cardDeck"></div>
+    <div id="cardText">Ready?</div>
+    <div id="feedback"></div>
+  </div>
+  <div class="gbtns">
+    <button class="gbtn pass" id="passBtn" type="button">⬆ Pass</button>
+    <button class="gbtn ok" id="okBtn" type="button">⬇ Correct!</button>
+  </div>
+  <button class="quit" id="quitBtn" type="button">End round</button>
+</div>
+
+<div class="wrap hidden" id="resultsWrap">
+  <section class="card">
+    <h2 style="text-align:center">Time!</h2>
+    <div class="score" id="finalScore">0</div>
+    <p class="hint" style="text-align:center" id="finalSub"></p>
+    <ul class="results" id="resultList"></ul>
+    <button class="btn" id="againBtn" type="button">Play again (same decks)</button>
+    <button class="btn secondary" id="homeBtn" type="button" style="margin-top:10px">Back to decks</button>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="decks.js"></script>
+<script src="game.js"></script>
+<script>
+"use strict";
+if (window.self !== window.top) document.body.classList.add("embedded");
+var G = window.CharadesGame;
+var $ = function (id) { return document.getElementById(id); };
+var LS_CUSTOM = "custom-charades-decks-v1", LS_SET = "custom-charades-settings-v1";
+
+function toast(msg) {
+  var t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("on"); }, 2600);
+}
+function loadCustom() {
+  try { return JSON.parse(localStorage.getItem(LS_CUSTOM) || "[]"); } catch (e) { return []; }
+}
+function saveCustom(list) { localStorage.setItem(LS_CUSTOM, JSON.stringify(list)); }
+
+var customDecks = loadCustom();
+var selected = new Set();
+var editingId = null;
+
+function allDecks() {
+  var party = { id: "__party", name: "Party Mix (everything)", icon: "🎉",
+    cards: G.buildQueue(window.CHARADES_DECKS) };
+  return [party].concat(window.CHARADES_DECKS, customDecks.map(function (d) {
+    return { id: "custom:" + d.id, name: d.name, icon: "⭐", cards: d.cards, custom: true };
+  }));
+}
+function deckById(id) { return allDecks().find(function (d) { return d.id === id; }); }
+
+function renderDecks() {
+  var grid = $("deckGrid"); grid.innerHTML = "";
+  allDecks().forEach(function (d) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "deck";
+    b.setAttribute("aria-pressed", selected.has(d.id) ? "true" : "false");
+    b.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="ct"></span>';
+    b.querySelector(".ic").textContent = d.icon;
+    b.querySelector(".nm").textContent = d.name;
+    b.querySelector(".ct").textContent = d.cards.length + " cards";
+    b.addEventListener("click", function () {
+      selected.has(d.id) ? selected.delete(d.id) : selected.add(d.id);
+      renderDecks();
+    });
+    grid.appendChild(b);
+  });
+  var decks = Array.from(selected).map(deckById).filter(Boolean);
+  var total = G.buildQueue(decks).length;
+  $("selSummary").textContent = decks.length
+    ? decks.length + " deck" + (decks.length > 1 ? "s" : "") + ", " + total + " cards in the mix"
+    : "nothing picked yet";
+  var start = $("startBtn");
+  start.disabled = !decks.length || !total;
+  start.textContent = decks.length ? "▶ Start round (" + total + " cards)" : "Pick a deck to start";
+}
+
+function renderCustom() {
+  var list = $("customList"); list.innerHTML = "";
+  if (!customDecks.length) {
+    list.innerHTML = '<p class="hint">No custom decks yet — make your first one below.</p>';
+    return;
+  }
+  customDecks.forEach(function (d) {
+    var row = document.createElement("div"); row.className = "custom-item";
+    row.innerHTML = '<div class="grow"><b></b><span></span></div>';
+    row.querySelector("b").textContent = "⭐ " + d.name;
+    row.querySelector("span").textContent = d.cards.length + " cards";
+    var edit = document.createElement("button"); edit.className = "iconbtn"; edit.textContent = "Edit";
+    edit.addEventListener("click", function () {
+      editingId = d.id;
+      $("customName").value = d.name;
+      $("customCards").value = d.cards.join("\n");
+      $("saveCustom").textContent = "Save changes";
+      $("cancelEdit").classList.remove("hidden");
+      updateCustomCount();
+      $("customName").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    var del = document.createElement("button"); del.className = "iconbtn"; del.textContent = "Delete";
+    del.addEventListener("click", function () {
+      if (!confirm('Delete custom deck "' + d.name + '"?')) return;
+      customDecks = customDecks.filter(function (x) { return x.id !== d.id; });
+      selected.delete("custom:" + d.id);
+      saveCustom(customDecks); renderCustom(); renderDecks();
+      toast("Deck deleted");
+    });
+    row.appendChild(edit); row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+function updateCustomCount() {
+  $("customCount").textContent = G.parseCards($("customCards").value).length + " cards";
+}
+$("customCards").addEventListener("input", updateCustomCount);
+$("saveCustom").addEventListener("click", function () {
+  var name = $("customName").value.trim();
+  var cards = G.parseCards($("customCards").value);
+  if (!name) { toast("Give the deck a name first"); return; }
+  if (cards.length < 2) { toast("Add at least 2 cards (one per line)"); return; }
+  if (editingId) {
+    customDecks = customDecks.map(function (d) {
+      return d.id === editingId ? { id: d.id, name: name, cards: cards } : d;
+    });
+    toast('Saved "' + name + '" (' + cards.length + " cards)");
+  } else {
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    customDecks.push({ id: id, name: name, cards: cards });
+    selected.add("custom:" + id);
+    toast('Deck "' + name + '" saved and selected 🎉');
+  }
+  editingId = null;
+  $("customName").value = ""; $("customCards").value = "";
+  $("saveCustom").textContent = "Save deck";
+  $("cancelEdit").classList.add("hidden");
+  updateCustomCount();
+  saveCustom(customDecks); renderCustom(); renderDecks();
+});
+$("cancelEdit").addEventListener("click", function () {
+  editingId = null; $("customName").value = ""; $("customCards").value = "";
+  $("saveCustom").textContent = "Save deck";
+  $("cancelEdit").classList.add("hidden"); updateCustomCount();
+});
+
+// Settings persist.
+try {
+  var s = JSON.parse(localStorage.getItem(LS_SET) || "{}");
+  if (s.duration !== undefined) $("duration").value = String(s.duration);
+  if (s.sound) $("sound").value = s.sound;
+} catch (e) {}
+function saveSettings() {
+  localStorage.setItem(LS_SET, JSON.stringify({
+    duration: Number($("duration").value), sound: $("sound").value }));
+}
+$("duration").addEventListener("change", saveSettings);
+$("sound").addEventListener("change", saveSettings);
+
+// Motion availability note.
+var hasMotion = "DeviceMotionEvent" in window;
+$("motionHint").textContent = hasMotion
+  ? "Tilt + shake will be armed when the round starts (your phone may ask permission — say yes). Buttons always work too."
+  : "This device/browser has no motion sensor access, so use the big Correct / Pass buttons.";
+
+// Sound (WebAudio beeps, no files) + vibration.
+var audioCtx = null;
+function beep(freq, ms, delay) {
+  if ($("sound").value !== "on") return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var t = audioCtx.currentTime + (delay || 0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = "sine";
+    g.gain.setValueAtTime(0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t); o.stop(t + ms / 1000);
+  } catch (e) {}
+}
+function buzz(pattern) {
+  if ($("sound").value === "on" && navigator.vibrate) navigator.vibrate(pattern);
+}
+
+// Game state
+var queue = [], cardDeckName = {}, idx = 0, results = [], playing = false;
+var endAt = 0, timerInt = null, armed = true, lastActionAt = 0, prevAccel = null;
+
+function showCard() {
+  if (idx >= queue.length) { endRound("Out of cards!"); return; }
+  $("cardText").textContent = queue[idx];
+  $("cardDeck").textContent = cardDeckName[queue[idx]] || "";
+  $("feedback").textContent = "";
+  $("leftLive").textContent = (queue.length - idx) + " left";
+  armed = true;
+}
+function act(kind) {
+  if (!playing) return;
+  var now = Date.now();
+  if (now - lastActionAt < 700) return; // debounce tilt/shake/tap pileups
+  lastActionAt = now;
+  results.push({ card: queue[idx], ok: kind === "correct" });
+  var game = $("game");
+  game.classList.add(kind === "correct" ? "flash-ok" : "flash-pass");
+  $("feedback").textContent = kind === "correct" ? "✓ Correct!" : "Pass";
+  if (kind === "correct") { beep(880, 160); beep(1320, 220, 0.12); buzz(60); }
+  else { beep(220, 220); buzz([40, 40, 40]); }
+  $("scoreLive").textContent = "✓ " + results.filter(function (r) { return r.ok; }).length;
+  idx++;
+  setTimeout(function () {
+    game.classList.remove("flash-ok", "flash-pass");
+    if (playing) showCard();
+  }, 650);
+}
+$("okBtn").addEventListener("click", function () { act("correct"); });
+$("passBtn").addEventListener("click", function () { act("pass"); });
+$("quitBtn").addEventListener("click", function () { endRound("Round ended"); });
+
+function onMotion(e) {
+  if (!playing) return;
+  var g = e.accelerationIncludingGravity;
+  if (g && g.x !== null) {
+    var state = G.tiltState(g.x, g.y, g.z);
+    if (state === "neutral") armed = true;
+    else if (armed && (state === "correct" || state === "pass")) {
+      armed = false; act(state); return;
+    }
+  }
+  var a = e.acceleration;
+  if (a && a.x !== null) {
+    var cur = { x: a.x, y: a.y, z: a.z };
+    if (armed && G.isShake(prevAccel, cur)) { armed = false; act("pass"); }
+    prevAccel = cur;
+  }
+}
+
+async function armMotion() {
+  if (!hasMotion) return false;
+  try {
+    if (typeof DeviceMotionEvent.requestPermission === "function") {
+      var res = await DeviceMotionEvent.requestPermission();
+      if (res !== "granted") { toast("Motion denied — buttons still work 👆"); return false; }
+    }
+  } catch (e) { return false; }
+  window.removeEventListener("devicemotion", onMotion);
+  window.addEventListener("devicemotion", onMotion);
+  return true;
+}
+
+async function startRound() {
+  var decks = Array.from(selected).map(deckById).filter(Boolean);
+  if (!decks.length) return;
+  cardDeckName = {};
+  decks.forEach(function (d) {
+    d.cards.forEach(function (c) { if (!cardDeckName[c]) cardDeckName[c] = d.name; });
+  });
+  queue = G.buildQueue(decks);
+  idx = 0; results = []; prevAccel = null;
+  await armMotion();
+  $("home").classList.add("hidden");
+  $("resultsWrap").classList.add("hidden");
+  $("game").classList.add("on");
+  document.body.classList.add("playing");
+  $("scoreLive").textContent = "✓ 0";
+  // Countdown: phone goes to forehead during 3-2-1.
+  playing = false;
+  $("cardDeck").textContent = "Get ready — phone on forehead!";
+  $("feedback").textContent = "";
+  var n = 3;
+  $("cardText").textContent = n;
+  beep(660, 150);
+  var cd = setInterval(function () {
+    n--;
+    if (n > 0) { $("cardText").textContent = n; beep(660, 150); }
+    else {
+      clearInterval(cd);
+      $("cardText").textContent = "GO!";
+      beep(990, 300); buzz(120);
+      setTimeout(beginPlay, 450);
+    }
+  }, 900);
+}
+function beginPlay() {
+  playing = true; armed = true; lastActionAt = Date.now();
+  var dur = Number($("duration").value);
+  if (dur > 0) {
+    endAt = Date.now() + dur * 1000;
+    tickTimer();
+    timerInt = setInterval(tickTimer, 200);
+  } else {
+    $("timer").textContent = "∞";
+    $("timer").classList.remove("low");
+  }
+  showCard();
+}
+function tickTimer() {
+  var left = (endAt - Date.now()) / 1000;
+  $("timer").textContent = G.formatTime(left);
+  $("timer").classList.toggle("low", left <= 10);
+  if (left <= 10.2 && left > 9.8) beep(990, 120);
+  if (left <= 0) endRound("Time!");
+}
+function endRound(why) {
+  if (!playing && !$("game").classList.contains("on")) return;
+  playing = false;
+  clearInterval(timerInt);
+  window.removeEventListener("devicemotion", onMotion);
+  beep(523, 200); beep(659, 200, 0.18); beep(784, 350, 0.36);
+  buzz([80, 60, 80]);
+  $("game").classList.remove("on", "flash-ok", "flash-pass");
+  document.body.classList.remove("playing");
+  var got = results.filter(function (r) { return r.ok; }).length;
+  $("finalScore").textContent = got + " ✓";
+  $("finalSub").textContent = why + " — " + got + " correct, " +
+    (results.length - got) + " passed, out of " + results.length + " cards seen.";
+  var ul = $("resultList"); ul.innerHTML = "";
+  results.forEach(function (r) {
+    var li = document.createElement("li");
+    li.className = r.ok ? "ok" : "pass";
+    li.textContent = (r.ok ? "✓ " : "✗ ") + r.card;
+    ul.appendChild(li);
+  });
+  if (!results.length) ul.innerHTML = "<li>No cards answered — shake it off and go again!</li>";
+  $("resultsWrap").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+$("startBtn").addEventListener("click", startRound);
+$("againBtn").addEventListener("click", startRound);
+$("homeBtn").addEventListener("click", function () {
+  $("resultsWrap").classList.add("hidden");
+  $("home").classList.remove("hidden");
+  renderDecks();
+});
+
+fetch("api/health").then(function (r) { return r.json(); }).then(function (d) {
+  if (d.version) $("ver").textContent = "v" + d.version;
+}).catch(function () {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+renderCustom();
+renderDecks();
+</script>
+</body>
+</html>

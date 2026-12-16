@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+name="Custom Charades"
+description="Heads-up charades with unlimited custom decks over Tailscale HTTPS"
+command="/usr/bin/python3"
+command_args="-u /home/avanek/custom-charades/server.py"
+command_user="avanek:avanek"
+directory="/home/avanek/custom-charades"
+supervisor="supervise-daemon"
+respawn_delay=5
+respawn_max=10
+respawn_period=60
+output_log="/home/avanek/custom-charades/server.log"
+error_log="/home/avanek/custom-charades/server-error.log"
+
+depend() {
+    need net
+    after tailscale
+}
