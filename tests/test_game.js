@@ -1,6 +1,8 @@
 // Node tests for Custom Charades pure logic + deck data.
 "use strict";
 const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
 const G = require("../public/game.js");
 const DECKS = require("../public/decks.js");
 
@@ -52,5 +54,11 @@ assert.strictEqual(G.isShake(null, { x: 99, y: 0, z: 0 }), false);
 assert.strictEqual(G.formatTime(60), "1:00");
 assert.strictEqual(G.formatTime(9.2), "0:10");
 assert.strictEqual(G.formatTime(0), "0:00");
+
+// Timer is flat 60 seconds, like Heads Up: no selector, no saved duration.
+const html = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"), "utf8");
+assert(html.includes("var ROUND_SECONDS = 60;"), "round length hard-coded to 60s");
+assert(!html.includes('id="duration"'), "no timer selector");
+assert(!/s\.duration|Number\(\$\("duration"\)/.test(html), "saved duration never read");
 
 console.log("custom-charades game tests OK (" + DECKS.length + " decks, " + total + " cards)");

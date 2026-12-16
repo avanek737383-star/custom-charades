@@ -3,10 +3,11 @@
 Heads-up charades for Andrew's tailnet — the Ellen-style forehead game,
 but with unlimited decks. Hold the phone on your forehead, screen facing
 your friends: **tilt down = correct**, **tilt up = pass**, **shake =
-pass**. Big Correct/Pass buttons always work as a fallback.
+pass**. Every round is a flat **60 seconds**, like Heads Up. Big
+Correct/Pass buttons always work as a fallback.
 
 **Live:** https://nucwol3-ssd.taile72a68.ts.net:8495/ (tailnet only)
-**Version:** 1.0.0 (see `VERSION`)
+**Version:** 1.0.1 (see `VERSION`)
 
 ## Decks
 
@@ -62,7 +63,7 @@ and settings live in localStorage on the device.
 - `server.py` — Python 3 stdlib static server on `127.0.0.1:8495`
   (`CUSTOM_CHARADES_PORT` overrides, used by tests).
   `GET /api/health` returns
-  `{"ok": true, "name": "Custom Charades", "version": "1.0.0"}`.
+  `{"ok": true, "name": "Custom Charades", "version": "1.0.1"}`.
 - Tailscale Serve proxies tailnet HTTPS `:8495` → `127.0.0.1:8495`:
   `tailscale serve --bg --https=8495 http://127.0.0.1:8495`
 - OpenRC service `custom-charades` (source: `custom-charades.initd`),
@@ -87,5 +88,8 @@ cd ~/custom-charades && node tests/test_game.js && python3 -m unittest discover 
 
 ## Changelog
 
+- **1.0.1** (2026-12-16): timer is a flat 60 seconds, exactly like
+  Heads Up — the timer selector (and practice/no-timer mode) is gone,
+  so there's one less thing to set before playing.
 - **1.0.0** (2026-12-16): first release — 28 built-in decks, unlimited
   custom decks, tilt/shake/button controls, countdown, timer, results.

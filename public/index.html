@@ -89,7 +89,7 @@ body.embedded #game{padding-top:calc(env(safe-area-inset-top) + 76px)}
 </head>
 <body>
 <div class="wrap" id="home">
-  <header><h1>🎭 Custom Charades</h1><span class="ver" id="ver">v1.0.0</span></header>
+  <header><h1>🎭 Custom Charades</h1><span class="ver" id="ver">v1.0.1</span></header>
   <p class="sub">Heads-up charades, your decks. Hold the phone on your forehead, screen facing your friends. <b>Tilt down</b> when they get it, <b>tilt up</b> or <b>shake</b> to pass. Unlimited custom decks, saved on this device.</p>
 
   <section class="card">
@@ -126,16 +126,8 @@ body.embedded #game{padding-top:calc(env(safe-area-inset-top) + 76px)}
 
   <section class="card">
     <h2>Round</h2>
+    <p class="hint">Every round is <b>60 seconds</b> — same as Heads Up, no timer setting to fuss with.</p>
     <div class="row">
-      <div><label for="duration">Timer</label>
-        <select id="duration">
-          <option value="30">30 seconds</option>
-          <option value="60" selected>60 seconds</option>
-          <option value="90">90 seconds</option>
-          <option value="120">2 minutes</option>
-          <option value="180">3 minutes</option>
-          <option value="0">No timer (practice)</option>
-        </select></div>
       <div><label for="sound">Sound &amp; buzz</label>
         <select id="sound"><option value="on" selected>On</option><option value="off">Off</option></select></div>
     </div>
@@ -297,14 +289,11 @@ $("cancelEdit").addEventListener("click", function () {
 // Settings persist.
 try {
   var s = JSON.parse(localStorage.getItem(LS_SET) || "{}");
-  if (s.duration !== undefined) $("duration").value = String(s.duration);
   if (s.sound) $("sound").value = s.sound;
 } catch (e) {}
 function saveSettings() {
-  localStorage.setItem(LS_SET, JSON.stringify({
-    duration: Number($("duration").value), sound: $("sound").value }));
+  localStorage.setItem(LS_SET, JSON.stringify({ sound: $("sound").value }));
 }
-$("duration").addEventListener("change", saveSettings);
 $("sound").addEventListener("change", saveSettings);
 
 // Motion availability note.
@@ -333,6 +322,7 @@ function buzz(pattern) {
 }
 
 // Game state
+var ROUND_SECONDS = 60; // Flat, like Heads Up — deliberately not a setting.
 var queue = [], cardDeckName = {}, idx = 0, results = [], playing = false;
 var endAt = 0, timerInt = null, armed = true, lastActionAt = 0, prevAccel = null;
 
@@ -432,15 +422,9 @@ async function startRound() {
 }
 function beginPlay() {
   playing = true; armed = true; lastActionAt = Date.now();
-  var dur = Number($("duration").value);
-  if (dur > 0) {
-    endAt = Date.now() + dur * 1000;
-    tickTimer();
-    timerInt = setInterval(tickTimer, 200);
-  } else {
-    $("timer").textContent = "∞";
-    $("timer").classList.remove("low");
-  }
+  endAt = Date.now() + ROUND_SECONDS * 1000;
+  tickTimer();
+  timerInt = setInterval(tickTimer, 200);
   showCard();
 }
 function tickTimer() {
