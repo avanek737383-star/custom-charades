@@ -1,5 +1,5 @@
 // Offline cache for Custom Charades. Bump together with VERSION.
-var CACHE = "custom-charades-v1.0.1";
+var CACHE = "custom-charades-v1.0.2";
 var ASSETS = ["./", "index.html", "decks.js", "game.js", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); })

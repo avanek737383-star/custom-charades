@@ -61,4 +61,15 @@ assert(html.includes("var ROUND_SECONDS = 60;"), "round length hard-coded to 60s
 assert(!html.includes('id="duration"'), "no timer selector");
 assert(!/s\.duration|Number\(\$\("duration"\)/.test(html), "saved duration never read");
 
+
+// Scroll contract (v1.0.2): setup/results are a normal scrolling document;
+// only the game screen is locked. height:100% + body overflow froze iOS
+// touch scrolling inside the Service Launcher iframe.
+assert(!html.includes("html,body{height:100%}"), "no height:100% scroll lock");
+assert(!/body\{overflow-y:auto/.test(html), "body is not the scroll container");
+assert(html.includes("body.playing{padding:0;overflow:hidden;position:fixed"),
+  "game screen locks the body");
+assert(/#game\{position:fixed;inset:0;touch-action:none/.test(html),
+  "game screen ignores scroll gestures");
+
 console.log("custom-charades game tests OK (" + DECKS.length + " decks, " + total + " cards)");
