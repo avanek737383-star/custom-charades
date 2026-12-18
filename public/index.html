@@ -12,14 +12,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-/* Setup/results scroll as a normal document. Do NOT pin html/body to
-   height:100% with body overflow-y:auto: inside the Service Launcher
-   iframe on iOS that makes body the scroll container, and iOS will not
-   touch-scroll it — the page looks frozen (v1.0.1 bug, Dec 17 2026). */
+/* Setup/results need their OWN momentum scroll container: inside the
+   Service Launcher's fixed viewer iframe on iOS, a plain document
+   refuses touch scrolling (v1.0.2 regression, Dec 17 2026 — Andrew
+   still could not scroll with the cache-buster fresh). This is the
+   Decibel Meter pattern proven on his phone: body pinned to the
+   viewport height, overflow-y:auto, -webkit-overflow-scrolling:touch,
+   touch-action:pan-y. Only the game screen locks (body.playing). */
 :root{color-scheme:light dark;--bg:#f6f3ff;--card:#fff;--text:#1d1730;--mut:#6b6486;--acc:#7c3aed;--acc2:#db2777;--border:#e3dcf5;--ok:#16a34a;--pass:#dc2626;--warn:#b45309}
 @media(prefers-color-scheme:dark){:root{--bg:#0b0e17;--card:#171d33;--text:#eef2ff;--mut:#9aa3c0;--acc:#a78bfa;--acc2:#f472b6;--border:#2a3354;--ok:#4ade80;--pass:#f87171;--warn:#fbbf24}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 28px)}
+html,body{height:100dvh}
+body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 28px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 body.embedded{padding-top:calc(env(safe-area-inset-top) + 76px)}
 body.playing{padding:0;overflow:hidden;position:fixed;inset:0;width:100%;overscroll-behavior:none}
 .wrap{max-width:860px;margin:0 auto}
@@ -91,7 +95,7 @@ body.embedded #game{padding-top:calc(env(safe-area-inset-top) + 76px)}
 </head>
 <body>
 <div class="wrap" id="home">
-  <header><h1>🎭 Custom Charades</h1><span class="ver" id="ver">v1.0.2</span></header>
+  <header><h1>🎭 Custom Charades</h1><span class="ver" id="ver">v1.0.3</span></header>
   <p class="sub">Heads-up charades, your decks. Hold the phone on your forehead, screen facing your friends. <b>Tilt down</b> when they get it, <b>tilt up</b> or <b>shake</b> to pass. Unlimited custom decks, saved on this device.</p>
 
   <section class="card">
@@ -468,10 +472,7 @@ $("homeBtn").addEventListener("click", function () {
   renderDecks();
 });
 
-fetch("api/health").then(function (r) { return r.json(); }).then(function (d) {
-  if (d.version) $("ver").textContent = "v" + d.version;
-}).catch(function () {});
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function () {});
 renderCustom();
 renderDecks();
 </script>

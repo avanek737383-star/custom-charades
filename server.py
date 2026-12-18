@@ -27,6 +27,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass  # never log requests
 
     def end_headers(self):
+        # Fleet cache rule: HTML/JS/CSS revalidate every load (304s keep
+        # it cheap) so updates never sit behind Safari heuristic caching.
+        self.send_header("Cache-Control", "no-cache, must-revalidate")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header(

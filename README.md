@@ -7,7 +7,7 @@ pass**. Every round is a flat **60 seconds**, like Heads Up. Big
 Correct/Pass buttons always work as a fallback.
 
 **Live:** https://nucwol3-ssd.taile72a68.ts.net:8495/ (tailnet only)
-**Version:** 1.0.2 (see `VERSION`)
+**Version:** 1.0.3 (see `VERSION`)
 
 ## Decks
 
@@ -63,7 +63,7 @@ and settings live in localStorage on the device.
 - `server.py` — Python 3 stdlib static server on `127.0.0.1:8495`
   (`CUSTOM_CHARADES_PORT` overrides, used by tests).
   `GET /api/health` returns
-  `{"ok": true, "name": "Custom Charades", "version": "1.0.2"}`.
+  `{"ok": true, "name": "Custom Charades", "version": "1.0.3"}`.
 - Tailscale Serve proxies tailnet HTTPS `:8495` → `127.0.0.1:8495`:
   `tailscale serve --bg --https=8495 http://127.0.0.1:8495`
 - OpenRC service `custom-charades` (source: `custom-charades.initd`),
@@ -88,7 +88,7 @@ cd ~/custom-charades && node tests/test_game.js && python3 -m unittest discover 
 
 ## Changelog
 
-- **1.0.2** (2026-12-17): setup page scrolls again on iPhone. The
+- **1.0.3** (2026-12-17): setup page scrolls again on iPhone. The
   height:100% + body-overflow lock froze touch scrolling inside the
   Service Launcher iframe; setup/results now scroll as a normal
   document, and only the game screen stays locked.
