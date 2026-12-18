@@ -1,13 +1,14 @@
 # Custom Charades
 
 Heads-up charades for Andrew's tailnet — the Ellen-style forehead game,
-but with unlimited decks. Hold the phone on your forehead, screen facing
-your friends: **tilt down = correct**, **tilt up = pass**, **shake =
-pass**. Every round is a flat **60 seconds**, like Heads Up. Big
+Hold the phone on your forehead, screen facing
+your friends: **tilt forward/down = correct**, **tilt back/up = pass
+(no points)**, **shake = pass (no points)**. Tap one deck, land on
+the Ready screen, tap Start. Every round is a flat **60 seconds**, like Heads Up. Big
 Correct/Pass buttons always work as a fallback.
 
 **Live:** https://nucwol3-ssd.taile72a68.ts.net:8495/ (tailnet only)
-**Version:** 1.0.3 (see `VERSION`)
+**Version:** 1.1.0 (see `VERSION`)
 
 ## Decks
 
@@ -17,12 +18,9 @@ Correct/Pass buttons always work as a fallback.
   Music & Artists, Books, Places, Around the House, School Days, Bible
   Stories, Michigan & GVSU, Kids & Family, Hard Mode, Superheroes —
   plus a Party Mix of everything.
-- **Mix decks:** tap several decks to combine them into one shuffled
-  round, deduped, no repeats until the queue runs out.
-- **Custom decks, unlimited:** name it, paste cards one per line, save.
-  Stored in the browser's localStorage on that device — they never
-  leave the phone, and the server has no API that could receive them.
-  Edit/delete anytime.
+- **One deck per round:** tap a deck and the Ready screen shows it
+  with the tilt rules; tap Start and the countdown begins. No mixing,
+  no custom decks, no setup (Andrew, Dec 17 2026).
 
 ## How tilt works
 
@@ -55,15 +53,15 @@ round starts — that's the tap that grants it.
 ## Privacy model
 
 Everything is client-side. The server only serves static files, rejects
-non-GET requests (405), and request logging is disabled. Custom decks
-and settings live in localStorage on the device.
+non-GET requests (405), and request logging is disabled. Only the
+sound setting lives in localStorage on the device.
 
 ## How it runs (NUC)
 
 - `server.py` — Python 3 stdlib static server on `127.0.0.1:8495`
   (`CUSTOM_CHARADES_PORT` overrides, used by tests).
   `GET /api/health` returns
-  `{"ok": true, "name": "Custom Charades", "version": "1.0.3"}`.
+  `{"ok": true, "name": "Custom Charades", "version": "1.1.0"}`.
 - Tailscale Serve proxies tailnet HTTPS `:8495` → `127.0.0.1:8495`:
   `tailscale serve --bg --https=8495 http://127.0.0.1:8495`
 - OpenRC service `custom-charades` (source: `custom-charades.initd`),
@@ -75,7 +73,7 @@ and settings live in localStorage on the device.
 
 - `public/index.html` — UI + game flow
 - `public/decks.js` — built-in deck data (shared with tests)
-- `public/game.js` — pure logic: shuffle, custom-deck parsing, queue
+- `public/game.js` — pure logic: shuffle, queue
   building, tilt classification, shake detection (shared with tests)
 - `public/icon.svg`, `public/manifest.webmanifest`, `public/sw.js`
 - `server.py`, `custom-charades.initd`, `VERSION`, `tests/`
@@ -88,10 +86,14 @@ cd ~/custom-charades && node tests/test_game.js && python3 -m unittest discover 
 
 ## Changelog
 
-- **1.0.3** (2026-12-17): setup page scrolls again on iPhone. The
-  height:100% + body-overflow lock froze touch scrolling inside the
-  Service Launcher iframe; setup/results now scroll as a normal
-  document, and only the game screen stays locked.
+- **1.1.0** (2026-12-17): single-deck flow — tap a deck, Ready screen,
+  Start. Custom decks and deck mixing removed. Tilt forward/down =
+  correct, tilt back/up or shake = pass with no points.
+
+- **1.0.3** (2026-12-17): setup page scrolls again on iPhone via its
+  own momentum scroll container (plain document scroll refuses touch
+  scrolling inside the launcher iframe); no-cache headers; version
+  badge no longer masked by the health fetch.
 - **1.0.1** (2026-12-16): timer is a flat 60 seconds, exactly like
   Heads Up — the timer selector (and practice/no-timer mode) is gone,
   so there's one less thing to set before playing.

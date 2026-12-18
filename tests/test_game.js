@@ -77,4 +77,12 @@ assert(!html.includes('fetch("api/health")'),
   "version badge is the page version, not masked by health fetch");
 assert(html.includes('updateViaCache:"none"'), "SW script always revalidates");
 
+// Redesign contract (v1.1.0): single deck tap -> Ready -> Start, no
+// custom decks, no mixing; tilt forward correct, back/shake pass.
+assert(html.includes('id="readyWrap"') && html.includes("function showReady(d)"), "Ready screen exists");
+assert(html.includes('b.addEventListener("click", function () { showReady(d); })'), "deck tap goes to Ready");
+assert(!html.includes("customName") && !html.includes("saveCustom") && !html.includes("Your custom decks"), "custom decks removed");
+assert(!html.includes("selSummary") && !html.includes("new Set()"), "no deck mixing");
+assert(html.includes("Tilt forward/down") && html.includes("Tilt back/up") && html.includes("no points"), "tilt rules stated");
+
 console.log("custom-charades game tests OK (" + DECKS.length + " decks, " + total + " cards)");

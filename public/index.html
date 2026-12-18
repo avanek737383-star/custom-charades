@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Custom Charades</title>
-<meta name="description" content="Heads-up charades with unlimited custom decks. Tilt down for correct, tilt up or shake to pass.">
+<meta name="description" content="Heads-up charades. Tilt forward/down for correct, tilt back/up or shake to pass (no points).">
 <meta name="theme-color" content="#0b0e17">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -57,10 +57,6 @@ textarea{min-height:130px;resize:vertical}
 .how .big{font-size:34px;display:block}
 .how b{display:block;margin:6px 0 2px}
 .how span{color:var(--mut);font-size:13px;line-height:1.4;display:block}
-.custom-item{display:flex;gap:8px;align-items:center;border:1px solid var(--border);background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px}
-.custom-item .grow{flex:1;min-width:0}
-.custom-item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.custom-item span{color:var(--mut);font-size:13px}
 .iconbtn{flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 11px;font:inherit;font-weight:700;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -95,50 +91,46 @@ body.embedded #game{padding-top:calc(env(safe-area-inset-top) + 76px)}
 </head>
 <body>
 <div class="wrap" id="home">
-  <header><h1>🎭 Custom Charades</h1><span class="ver" id="ver">v1.0.3</span></header>
-  <p class="sub">Heads-up charades, your decks. Hold the phone on your forehead, screen facing your friends. <b>Tilt down</b> when they get it, <b>tilt up</b> or <b>shake</b> to pass. Unlimited custom decks, saved on this device.</p>
+  <header><h1>🎭 Custom Charades</h1><span class="ver" id="ver">v1.1.0</span></header>
+  <p class="sub">Heads-up charades. Hold the phone on your forehead, screen facing your friends. <b>Tilt forward/down</b> when they get it, <b>tilt back/up</b> or <b>shake</b> to pass — no points for a pass.</p>
 
   <section class="card">
     <h2>How it plays</h2>
     <div class="how">
       <div><span class="big">📱</span><b>Forehead up</b><span>Phone sideways on your forehead, screen out. Friends shout clues.</span></div>
-      <div><span class="big">⬇️</span><b>Tilt down = correct</b><span>Nod forward when you guess it. Green flash, next card.</span></div>
-      <div><span class="big">⬆️</span><b>Tilt up = pass</b><span>Tip back to skip. Shaking the phone passes too.</span></div>
+      <div><span class="big">⬇️</span><b>Tilt forward/down = correct</b><span>Nod forward when you guess it. Point scored, green flash, next card.</span></div>
+      <div><span class="big">⬆️</span><b>Tilt back/up = pass</b><span>Tip back to skip — no points. Shaking the phone passes too.</span></div>
       <div><span class="big">👆</span><b>No tilt? Tap</b><span>Big Correct / Pass buttons always work as a fallback.</span></div>
     </div>
     <p class="hint" style="margin-top:12px">Tip: in the Service Launcher, tap <b>Awake</b> (top right) before a round so the screen stays on — it's off by default, on purpose.</p>
   </section>
 
   <section class="card">
-    <h2>Pick decks</h2>
-    <p class="hint">Tap one or mix several — <span id="selSummary">nothing picked yet</span>.</p>
+    <h2>Pick a deck</h2>
+    <p class="hint">Tap a deck and you are on the Ready screen — one tap, no mixing, no setup.</p>
     <div class="decks" id="deckGrid"></div>
   </section>
 
-  <section class="card">
-    <h2>Your custom decks</h2>
-    <p class="hint">Unlimited, saved on this device only. One card per line — paste a whole list at once. Family names, inside jokes, class vocabulary, decades, holidays: anything goes.</p>
-    <div id="customList"></div>
-    <label for="customName">Deck name</label>
-    <input type="text" id="customName" placeholder="e.g. Family Inside Jokes" maxlength="60">
-    <label for="customCards" style="margin-top:12px">Cards (one per line)</label>
-    <textarea id="customCards" placeholder="Grandma's meatloaf&#10;The lake house&#10;Dad's snoring&#10;…"></textarea>
-    <p class="hint" id="customCount">0 cards</p>
-    <div class="row">
-      <button class="btn small" id="saveCustom" type="button">Save deck</button>
-      <button class="btn small secondary hidden" id="cancelEdit" type="button">Cancel edit</button>
-    </div>
-  </section>
+</div>
 
-  <section class="card">
-    <h2>Round</h2>
-    <p class="hint">Every round is <b>60 seconds</b> — same as Heads Up, no timer setting to fuss with.</p>
-    <div class="row">
+<div class="wrap hidden" id="readyWrap">
+  <section class="card" style="text-align:center">
+    <div style="font-size:64px" id="readyIcon">🎭</div>
+    <h2 id="readyName" style="font-size:28px">Ready?</h2>
+    <p class="hint" id="readyCount"></p>
+    <div class="how" style="text-align:center;margin:14px 0">
+      <div><span class="big">⬇️</span><b>Tilt forward/down</b><span>Correct — point scored</span></div>
+      <div><span class="big">⬆️</span><b>Tilt back/up</b><span>Pass — no points</span></div>
+      <div><span class="big">📳</span><b>Shake</b><span>Pass — no points</span></div>
+    </div>
+    <p class="hint">60 seconds. Phone sideways on your forehead, screen facing your friends. Tap Awake (top right) first so the screen stays on.</p>
+    <div class="row" style="margin-bottom:12px">
       <div><label for="sound">Sound &amp; buzz</label>
         <select id="sound"><option value="on" selected>On</option><option value="off">Off</option></select></div>
     </div>
-    <p class="hint" id="motionHint" style="margin-top:12px"></p>
-    <button class="btn" id="startBtn" type="button" disabled>Pick a deck to start</button>
+    <p class="hint" id="motionHint"></p>
+    <button class="btn" id="startBtn" type="button">▶ Start round</button>
+    <button class="btn secondary" id="readyBackBtn" type="button" style="margin-top:10px">Choose a different deck</button>
   </section>
 </div>
 
@@ -162,7 +154,7 @@ body.embedded #game{padding-top:calc(env(safe-area-inset-top) + 76px)}
     <div class="score" id="finalScore">0</div>
     <p class="hint" style="text-align:center" id="finalSub"></p>
     <ul class="results" id="resultList"></ul>
-    <button class="btn" id="againBtn" type="button">Play again (same decks)</button>
+    <button class="btn" id="againBtn" type="button">Play again (same deck)</button>
     <button class="btn secondary" id="homeBtn" type="button" style="margin-top:10px">Back to decks</button>
   </section>
 </div>
@@ -176,27 +168,19 @@ body.embedded #game{padding-top:calc(env(safe-area-inset-top) + 76px)}
 if (window.self !== window.top) document.body.classList.add("embedded");
 var G = window.CharadesGame;
 var $ = function (id) { return document.getElementById(id); };
-var LS_CUSTOM = "custom-charades-decks-v1", LS_SET = "custom-charades-settings-v1";
+var LS_SET = "custom-charades-settings-v1";
 
 function toast(msg) {
   var t = $("toast"); t.textContent = msg; t.classList.add("on");
   clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("on"); }, 2600);
 }
-function loadCustom() {
-  try { return JSON.parse(localStorage.getItem(LS_CUSTOM) || "[]"); } catch (e) { return []; }
-}
-function saveCustom(list) { localStorage.setItem(LS_CUSTOM, JSON.stringify(list)); }
 
-var customDecks = loadCustom();
-var selected = new Set();
-var editingId = null;
+var selectedDeck = null;
 
 function allDecks() {
   var party = { id: "__party", name: "Party Mix (everything)", icon: "🎉",
     cards: G.buildQueue(window.CHARADES_DECKS) };
-  return [party].concat(window.CHARADES_DECKS, customDecks.map(function (d) {
-    return { id: "custom:" + d.id, name: d.name, icon: "⭐", cards: d.cards, custom: true };
-  }));
+  return [party].concat(window.CHARADES_DECKS);
 }
 function deckById(id) { return allDecks().find(function (d) { return d.id === id; }); }
 
@@ -205,92 +189,31 @@ function renderDecks() {
   allDecks().forEach(function (d) {
     var b = document.createElement("button");
     b.type = "button"; b.className = "deck";
-    b.setAttribute("aria-pressed", selected.has(d.id) ? "true" : "false");
     b.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="ct"></span>';
     b.querySelector(".ic").textContent = d.icon;
     b.querySelector(".nm").textContent = d.name;
     b.querySelector(".ct").textContent = d.cards.length + " cards";
-    b.addEventListener("click", function () {
-      selected.has(d.id) ? selected.delete(d.id) : selected.add(d.id);
-      renderDecks();
-    });
+    b.addEventListener("click", function () { showReady(d); });
     grid.appendChild(b);
   });
-  var decks = Array.from(selected).map(deckById).filter(Boolean);
-  var total = G.buildQueue(decks).length;
-  $("selSummary").textContent = decks.length
-    ? decks.length + " deck" + (decks.length > 1 ? "s" : "") + ", " + total + " cards in the mix"
-    : "nothing picked yet";
-  var start = $("startBtn");
-  start.disabled = !decks.length || !total;
-  start.textContent = decks.length ? "▶ Start round (" + total + " cards)" : "Pick a deck to start";
 }
-
-function renderCustom() {
-  var list = $("customList"); list.innerHTML = "";
-  if (!customDecks.length) {
-    list.innerHTML = '<p class="hint">No custom decks yet — make your first one below.</p>';
-    return;
-  }
-  customDecks.forEach(function (d) {
-    var row = document.createElement("div"); row.className = "custom-item";
-    row.innerHTML = '<div class="grow"><b></b><span></span></div>';
-    row.querySelector("b").textContent = "⭐ " + d.name;
-    row.querySelector("span").textContent = d.cards.length + " cards";
-    var edit = document.createElement("button"); edit.className = "iconbtn"; edit.textContent = "Edit";
-    edit.addEventListener("click", function () {
-      editingId = d.id;
-      $("customName").value = d.name;
-      $("customCards").value = d.cards.join("\n");
-      $("saveCustom").textContent = "Save changes";
-      $("cancelEdit").classList.remove("hidden");
-      updateCustomCount();
-      $("customName").scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-    var del = document.createElement("button"); del.className = "iconbtn"; del.textContent = "Delete";
-    del.addEventListener("click", function () {
-      if (!confirm('Delete custom deck "' + d.name + '"?')) return;
-      customDecks = customDecks.filter(function (x) { return x.id !== d.id; });
-      selected.delete("custom:" + d.id);
-      saveCustom(customDecks); renderCustom(); renderDecks();
-      toast("Deck deleted");
-    });
-    row.appendChild(edit); row.appendChild(del);
-    list.appendChild(row);
-  });
+function showReady(d) {
+  selectedDeck = d;
+  $("readyIcon").textContent = d.icon;
+  $("readyName").textContent = d.name;
+  $("readyCount").textContent = d.cards.length + " cards in the mix — Ready?";
+  $("home").classList.add("hidden");
+  $("resultsWrap").classList.add("hidden");
+  $("readyWrap").classList.remove("hidden");
+  document.body.scrollTop = 0;
 }
-function updateCustomCount() {
-  $("customCount").textContent = G.parseCards($("customCards").value).length + " cards";
+function showHome() {
+  $("readyWrap").classList.add("hidden");
+  $("resultsWrap").classList.add("hidden");
+  $("home").classList.remove("hidden");
+  renderDecks();
+  document.body.scrollTop = 0;
 }
-$("customCards").addEventListener("input", updateCustomCount);
-$("saveCustom").addEventListener("click", function () {
-  var name = $("customName").value.trim();
-  var cards = G.parseCards($("customCards").value);
-  if (!name) { toast("Give the deck a name first"); return; }
-  if (cards.length < 2) { toast("Add at least 2 cards (one per line)"); return; }
-  if (editingId) {
-    customDecks = customDecks.map(function (d) {
-      return d.id === editingId ? { id: d.id, name: name, cards: cards } : d;
-    });
-    toast('Saved "' + name + '" (' + cards.length + " cards)");
-  } else {
-    var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    customDecks.push({ id: id, name: name, cards: cards });
-    selected.add("custom:" + id);
-    toast('Deck "' + name + '" saved and selected 🎉');
-  }
-  editingId = null;
-  $("customName").value = ""; $("customCards").value = "";
-  $("saveCustom").textContent = "Save deck";
-  $("cancelEdit").classList.add("hidden");
-  updateCustomCount();
-  saveCustom(customDecks); renderCustom(); renderDecks();
-});
-$("cancelEdit").addEventListener("click", function () {
-  editingId = null; $("customName").value = ""; $("customCards").value = "";
-  $("saveCustom").textContent = "Save deck";
-  $("cancelEdit").classList.add("hidden"); updateCustomCount();
-});
 
 // Settings persist.
 try {
@@ -394,8 +317,8 @@ async function armMotion() {
 }
 
 async function startRound() {
-  var decks = Array.from(selected).map(deckById).filter(Boolean);
-  if (!decks.length) return;
+  if (!selectedDeck) return;
+  var decks = [selectedDeck];
   cardDeckName = {};
   decks.forEach(function (d) {
     d.cards.forEach(function (c) { if (!cardDeckName[c]) cardDeckName[c] = d.name; });
@@ -404,6 +327,7 @@ async function startRound() {
   idx = 0; results = []; prevAccel = null;
   await armMotion();
   $("home").classList.add("hidden");
+  $("readyWrap").classList.add("hidden");
   $("resultsWrap").classList.add("hidden");
   $("game").classList.add("on");
   document.body.classList.add("playing");
@@ -466,14 +390,10 @@ function endRound(why) {
 }
 $("startBtn").addEventListener("click", startRound);
 $("againBtn").addEventListener("click", startRound);
-$("homeBtn").addEventListener("click", function () {
-  $("resultsWrap").classList.add("hidden");
-  $("home").classList.remove("hidden");
-  renderDecks();
-});
+$("homeBtn").addEventListener("click", showHome);
+$("readyBackBtn").addEventListener("click", showHome);
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function () {});
-renderCustom();
 renderDecks();
 </script>
 </body>
